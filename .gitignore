@@ -1,0 +1,5 @@
+.env
+/fcm-service
+# Firebase service account keys
+*adminsdk*.json
+*service-account*.json
