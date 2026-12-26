@@ -6,14 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strconv"
 )
 
 type Config struct {
 	RabbitMQURL     string
 	Queue           string
 	DeadLetterQueue string
-	Prefetch        int
 	ProjectID       string
 	CredentialsFile string
 	DevTenantID     string
@@ -32,12 +30,6 @@ func Load() (Config, error) {
 		DevTenantID:     os.Getenv("DEV_TENANT_ID"),
 	}
 	c.DeadLetterQueue = c.Queue + "_dlq"
-
-	prefetch, err := strconv.Atoi(env("PREFETCH", "10"))
-	if err != nil || prefetch < 1 {
-		return c, errors.New("PREFETCH must be a positive integer")
-	}
-	c.Prefetch = prefetch
 
 	if c.RabbitMQURL == "" {
 		return c, errors.New("RABBITMQ_URL is required")

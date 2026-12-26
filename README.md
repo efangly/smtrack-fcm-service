@@ -41,6 +41,12 @@ only `scope_all` and `scope_service`. FCM does not check who subscribes to a top
 
 ## Delivery
 
+Messages are sent one at a time in queue order (prefetch 1): the next one is taken
+only after the current one is acked or dead-lettered. A message being retried holds
+back the queue, at worst about 65 s. Order holds only with one consumer, so run one
+replica; pods overlapping in a rolling update can still reorder. It is the order of
+sending to FCM, which does not guarantee the order of arrival on a phone.
+
 | Case | What happens |
 |---|---|
 | FCM accepted it | ack |

@@ -41,7 +41,6 @@ func run(log *slog.Logger) error {
 		URL:             cfg.RabbitMQURL,
 		Queue:           cfg.Queue,
 		DeadLetterQueue: cfg.DeadLetterQueue,
-		Prefetch:        cfg.Prefetch,
 		Handler:         consumer.NewHandler(sender, log),
 		Log:             log,
 	}

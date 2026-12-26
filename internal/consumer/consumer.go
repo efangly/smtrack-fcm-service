@@ -15,7 +15,6 @@ type Consumer struct {
 	URL             string
 	Queue           string
 	DeadLetterQueue string
-	Prefetch        int
 	Handler         *Handler
 	Log             *slog.Logger
 
@@ -71,7 +70,7 @@ func (c *Consumer) session(ctx context.Context) error {
 			return err
 		}
 	}
-	if err := ch.Qos(c.Prefetch, 0, false); err != nil {
+	if err := ch.Qos(1, 0, false); err != nil {
 		return err
 	}
 	if err := ch.Confirm(false); err != nil {
@@ -84,32 +83,35 @@ func (c *Consumer) session(ctx context.Context) error {
 	c.ready.Store(true)
 	c.Log.Info("consuming", "queue", c.Queue)
 
-	// Cancelled when the connection is lost or the service stops, so that workers
-	// stop retrying. Unacked messages go back to the queue when the channel closes.
+	// Cancelled when the connection is lost or the service stops, so that the worker
+	// stops retrying. Unacked messages go back to the queue when the channel closes.
 	sessionCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	closed := conn.NotifyClose(make(chan *amqp.Error, 1))
 	channelClosed := ch.NotifyClose(make(chan *amqp.Error, 1))
 
-	var workers sync.WaitGroup
-	for range c.Prefetch {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
-			for {
-				select {
-				case <-sessionCtx.Done():
+	// One message at a time, settled before the broker sends the next, so pushes
+	// leave in queue order. The goroutine lets a lost connection stop its retries.
+	var worker sync.WaitGroup
+	worker.Add(1)
+	go func() {
+		defer worker.Done()
+		for {
+			select {
+			case <-sessionCtx.Done():
+				return
+			case d, ok := <-deliveries:
+				if !ok {
+					cancel()
 					return
-				case d, ok := <-deliveries:
-					if !ok {
-						cancel()
-						return
-					}
-					c.settle(ch, d, c.Handler.Handle(sessionCtx, d.Body))
 				}
+				if sessionCtx.Err() != nil {
+					return
+				}
+				c.settle(ch, d, c.Handler.Handle(sessionCtx, d.Body))
 			}
-		}()
-	}
+		}
+	}()
 
 	select {
 	case <-sessionCtx.Done():
@@ -120,7 +122,7 @@ func (c *Consumer) session(ctx context.Context) error {
 		err = closeError(e)
 	}
 	cancel()
-	workers.Wait()
+	worker.Wait()
 	return err
 }
 
