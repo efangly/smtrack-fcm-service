@@ -1,4 +1,4 @@
-# test → build/push image (Docker Hub) → bump tag in the gitops repo (smtrack-v2/)
+# On a version tag (e.g. 1.0.0): test → build/push image (Docker Hub) → bump tag in the gitops repo (smtrack-v2/)
 #
 # Repository secrets: DOCKER_USERNAME, DOCKER_PASSWORD, GITOPS_TOKEN
 # Repository variables (optional): GITOPS_REPOSITORY (default efangly/thanes-configs),
@@ -6,16 +6,12 @@
 name: ci-cd
 
 on:
-  pull_request:
-    branches: [main]
   push:
-    branches: [main]
-    paths-ignore: ['**/*.md']
-  workflow_dispatch:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-cd # one release at a time
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -38,7 +34,6 @@ jobs:
 
   image:
     needs: test
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:

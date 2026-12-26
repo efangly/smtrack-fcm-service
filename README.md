@@ -89,6 +89,7 @@ Manifest: `smtrack-v2/fcm-service.yaml` in the gitops repository. Before adding 
      --from-literal=RABBITMQ_URL='amqp://…' \
      --from-file=service-account.json=./service-account.json
    ```
-3. Publish the image (push this repository to `main`).
+3. Publish the image: push a version tag (`git tag -a 1.0.0 -m 1.0.0 && git push origin 1.0.0`).
+   CI runs only for tags.
 4. Once the pod is ready and the queue is empty, set `NOTIFICATION_PUSH_ENABLED: "true"`
    in the backend ConfigMap and restart the backend.
