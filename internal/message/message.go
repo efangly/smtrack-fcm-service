@@ -31,7 +31,8 @@ type Push struct {
 
 // Topics lists who may see this alert, following the backend's access scope.
 // Door alerts have their own topics so a user can switch them off. The service
-// role does not get the development tenant's alerts.
+// role does not get the development tenant's alerts. TMS boxes have their own
+// topics too ("-tms"), before any "-door", for the same reason.
 func (p Push) Topics(devTenant string) []string {
 	topics := []string{"scope_all"}
 	if devTenant == "" || p.TenantID != devTenant {
@@ -43,10 +44,15 @@ func (p Push) Topics(devTenant string) []string {
 			topics = append(topics, "dept_"+p.DepartmentID)
 		}
 	}
+	suffix := ""
+	if p.isTMS() {
+		suffix = "-tms"
+	}
 	if p.isDoor() {
-		for i := range topics {
-			topics[i] += "-door"
-		}
+		suffix += "-door"
+	}
+	for i := range topics {
+		topics[i] += suffix
 	}
 	return topics
 }
@@ -61,12 +67,14 @@ func (p Push) Condition(devTenant string) string {
 	return strings.Join(topics, " || ")
 }
 
+func (p Push) isTMS() bool { return p.Data["product"] == "legacy" }
+
 // A TMS box (data.product "legacy") sends a sentence such as
 // "Bacteria Door is close. (...)" instead of a code. The match is case-sensitive:
 // a box can be named "... door" and still send temperature alerts.
 func (p Push) isDoor() bool {
 	code := p.Notification.Title
-	if p.Data["product"] == "legacy" {
+	if p.isTMS() {
 		return strings.Contains(code, "Door is ")
 	}
 	for _, part := range strings.Split(code, "/") {

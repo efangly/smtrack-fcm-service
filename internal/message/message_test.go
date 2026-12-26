@@ -95,8 +95,12 @@ func TestTMSDoorTopics(t *testing.T) {
 	} {
 		p := push("T1", "D1", code)
 		p.Data = map[string]string{"product": "legacy"}
-		if got := p.Topics("")[0] == "scope_all-door"; got != door {
-			t.Errorf("%q: door = %v, want %v", code, got, door)
+		want := "scope_all-tms"
+		if door {
+			want += "-door"
+		}
+		if got := p.Topics("")[0]; got != want {
+			t.Errorf("%q: topic = %q, want %q", code, got, want)
 		}
 	}
 }
