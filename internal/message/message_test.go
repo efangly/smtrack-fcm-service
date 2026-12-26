@@ -85,6 +85,22 @@ func TestCondition(t *testing.T) {
 	}
 }
 
+func TestTMSDoorTopics(t *testing.T) {
+	for code, door := range map[string]bool{
+		"Bacteria Door is open. (MAX:8 MIN:2) on 26-12-26 20:00":         true,
+		"Probe 1 Door is close. (MAX:8 MIN:2) on 26-12-26 20:00":         true,
+		"!!Warning!! Refrig.: hur plus 2 door, Temp. = 9 °C":             false,
+		"**Auto Report** hur plus 2 door Temp = 5 °C (MAX:8 MIN:2)":      false,
+		"Temperature สูงเกิน (ค่าปัจจุบัน: 9°C, ช่วง: 2-8°C) Room 1/2/3": false,
+	} {
+		p := push("T1", "D1", code)
+		p.Data = map[string]string{"product": "legacy"}
+		if got := p.Topics("")[0] == "scope_all-door"; got != door {
+			t.Errorf("%q: door = %v, want %v", code, got, door)
+		}
+	}
+}
+
 func TestHeadlineAndText(t *testing.T) {
 	p := push("T1", "D1", "PROBE1/TEMP/OVER/9.5")
 	if p.Headline() != "S1" || p.Text() != "Probe 1: อุณหภูมิสูงเกินเกณฑ์ (9.5°C)" {

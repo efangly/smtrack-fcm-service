@@ -43,7 +43,7 @@ func (p Push) Topics(devTenant string) []string {
 			topics = append(topics, "dept_"+p.DepartmentID)
 		}
 	}
-	if isDoor(p.Notification.Title) {
+	if p.isDoor() {
 		for i := range topics {
 			topics[i] += "-door"
 		}
@@ -61,7 +61,14 @@ func (p Push) Condition(devTenant string) string {
 	return strings.Join(topics, " || ")
 }
 
-func isDoor(code string) bool {
+// A TMS box (data.product "legacy") sends a sentence such as
+// "Bacteria Door is close. (...)" instead of a code. The match is case-sensitive:
+// a box can be named "... door" and still send temperature alerts.
+func (p Push) isDoor() bool {
+	code := p.Notification.Title
+	if p.Data["product"] == "legacy" {
+		return strings.Contains(code, "Door is ")
+	}
 	for _, part := range strings.Split(code, "/") {
 		if strings.HasPrefix(part, "DOOR") {
 			return true
